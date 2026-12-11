@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations_ur.dart';
 import '../screens/appointment_success_screen.dart';
-import '../screens/settings_screen.dart';
 import '../services/voice_appointment_service.dart';
 
 class VoiceAppointmentSheet extends StatefulWidget {
@@ -103,8 +102,6 @@ class _VoiceAppointmentSheetState extends State<VoiceAppointmentSheet> {
     super.dispose();
   }
 
-  bool get _needsApiKey => _svc.missingVoiceKey;
-
   Future<void> _typeInstead() async {
     await _svc.stop();
     if (!mounted) return;
@@ -136,8 +133,8 @@ class _VoiceAppointmentSheetState extends State<VoiceAppointmentSheet> {
               _svc.isSpeaking
                   ? Icons.volume_up
                   : _svc.isListening
-                      ? Icons.mic
-                      : Icons.mic_none,
+                  ? Icons.mic
+                  : Icons.mic_none,
               size: 40,
               color: _svc.isLive ? cs.primary : cs.outline,
             ),
@@ -163,9 +160,9 @@ class _VoiceAppointmentSheetState extends State<VoiceAppointmentSheet> {
               Text(
                 _svc.existingToken!,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: cs.primary,
-                    ),
+                  fontWeight: FontWeight.w800,
+                  color: cs.primary,
+                ),
               ),
               const SizedBox(height: 8),
               Row(
@@ -230,9 +227,9 @@ class _VoiceAppointmentSheetState extends State<VoiceAppointmentSheet> {
               Text(
                 _svc.bookedToken!,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: cs.primary,
-                    ),
+                  fontWeight: FontWeight.w800,
+                  color: cs.primary,
+                ),
               ),
             ],
             if (_svc.error != null) ...[
@@ -245,39 +242,26 @@ class _VoiceAppointmentSheetState extends State<VoiceAppointmentSheet> {
               ),
             ],
             const SizedBox(height: 16),
-            if (_needsApiKey)
-              FilledButton(
-                onPressed: () async {
-                  final nav = Navigator.of(context);
-                  await _svc.stop();
-                  nav.pop();
-                  nav.push(
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  );
-                },
-                child: Text(l.voiceBookingOpenSettings),
-              )
-            else
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        await _svc.stop();
-                        if (context.mounted) Navigator.pop(context);
-                      },
-                      child: Text(l.voiceBookingStop),
-                    ),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () async {
+                      await _svc.stop();
+                      if (context.mounted) Navigator.pop(context);
+                    },
+                    child: Text(l.voiceBookingStop),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextButton(
-                      onPressed: _typeInstead,
-                      child: Text(l.voiceTypeInstead),
-                    ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextButton(
+                    onPressed: _typeInstead,
+                    child: Text(l.voiceTypeInstead),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

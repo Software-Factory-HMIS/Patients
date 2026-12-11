@@ -2,7 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:web_socket_channel/web_socket_channel.dart';
+
+String _hideKey(String raw) => raw.replaceAllMapped(
+      RegExp(r'([?&]key=)[^&\s]+', caseSensitive: false),
+      (m) => '${m[1]}***',
+    );
 
 class GeminiLiveToolCall {
   GeminiLiveToolCall({
@@ -233,7 +239,8 @@ Messages that start with [APP] come from the screen, not the patient. Act on the
     try {
       await _openSocket(id);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[gemini] $id failed: ${_hideKey(e.toString())}');
       await close();
       if (usesEphemeralToken) {
         onError?.call('Could not start Gemini Live.');
@@ -282,7 +289,9 @@ Messages that start with [APP] come from the screen, not the patient. Act on the
       onDone: () {
         _open = false;
         if (_ready != null && !_ready!.isCompleted) {
-          _ready!.completeError(StateError('Live socket closed.'));
+          _ready!.completeError(StateError(
+            'Live socket closed (${channel.closeCode}: ${channel.closeReason}).',
+          ));
         }
       },
     );

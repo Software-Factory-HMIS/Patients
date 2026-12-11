@@ -1916,21 +1916,39 @@ abstract class AppLocalizations {
   /// **'This phone may ring a few minutes late.'**
   String get reminderMayBeLate;
 
+  /// No description provided for @dateOfBirth.
+  ///
+  /// In en, this message translates to:
   /// **'Date of birth'**
   String get dateOfBirth;
 
+  /// No description provided for @sex.
+  ///
+  /// In en, this message translates to:
   /// **'Sex'**
   String get sex;
 
+  /// No description provided for @address.
+  ///
+  /// In en, this message translates to:
   /// **'Address'**
   String get address;
 
+  /// No description provided for @bloodGroup.
+  ///
+  /// In en, this message translates to:
   /// **'Blood group'**
   String get bloodGroup;
 
+  /// No description provided for @latestOutOfRange.
+  ///
+  /// In en, this message translates to:
   /// **'Latest out of range'**
   String get latestOutOfRange;
 
+  /// No description provided for @latestVitals.
+  ///
+  /// In en, this message translates to:
   /// **'Latest vitals'**
   String get latestVitals;
 }

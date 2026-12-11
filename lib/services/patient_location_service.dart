@@ -21,12 +21,19 @@ class PatientLocationService {
       return null;
     }
 
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 15),
-      ),
-    );
+    // Medium (network) accuracy is enough to rank hospitals; a GPS fix indoors
+    // often outlasts the time limit, which throws.
+    final Position position;
+    try {
+      position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+    } catch (_) {
+      return null;
+    }
     // A cached city from hours ago was ranking the same five hospitals.
     final age = DateTime.now().difference(position.timestamp.toLocal());
     if (!age.isNegative && age > const Duration(minutes: 10)) return null;

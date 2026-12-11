@@ -1010,7 +1010,8 @@ class AppLocalizationsUr extends AppLocalizations {
   String get reminderNotSaved => 'اس فون پر یاددہانی محفوظ نہیں ہو سکی۔';
 
   @override
-  String get recordsNotLoaded => 'لوڈ نہیں ہو سکا۔ نیچے کھینچ کر دوبارہ کوشش کریں۔';
+  String get recordsNotLoaded =>
+      'لوڈ نہیں ہو سکا۔ نیچے کھینچ کر دوبارہ کوشش کریں۔';
 
   @override
   String get reminderMayBeLate => 'یہ فون چند منٹ دیر سے بج سکتا ہے۔';

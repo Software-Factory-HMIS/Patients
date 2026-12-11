@@ -1046,21 +1046,6 @@ class EmrApiClient {
     }
   }
 
-  /// True when the Patients app key table has an active Gemini Live key.
-  /// The response does not include the key.
-  Future<bool> patientVoiceReady() async {
-    final uri = Uri.parse('$baseUrl/api/patient-ai/status');
-    try {
-      final res = await _authenticatedGet(uri).timeout(const Duration(seconds: 12));
-      if (res.statusCode < 200 || res.statusCode >= 300) return false;
-      final data = _responseData(res.body);
-      if (data == null) return false;
-      return data['hasKey'] == true || data['HasKey'] == true;
-    } catch (_) {
-      return false;
-    }
-  }
-
   /// One shared Gemini key for this voice call. Caller must not store or display it.
   Future<({String apiKey, String model})?> fetchPatientSessionKey() async {
     final uri = Uri.parse('$baseUrl/api/patient-ai/session-key');

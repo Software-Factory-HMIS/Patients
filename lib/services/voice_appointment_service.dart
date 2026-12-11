@@ -11,7 +11,6 @@ import '../utils/emr_api_client.dart';
 import '../utils/user_storage.dart';
 import 'hospital_catalog_cache.dart';
 import 'llm/gemini_live_booking_session.dart';
-import 'llm/patient_ai_settings.dart';
 import 'llm/urdu_script_converter.dart';
 import 'nearest_hospital_service.dart';
 import 'patient_location_service.dart';
@@ -67,7 +66,6 @@ class VoiceAppointmentService extends ChangeNotifier {
   AppointmentDetails? booked;
   Map<String, dynamic>? existingVisit;
   String? error;
-  bool missingVoiceKey = false;
 
   String? get bookedToken => booked?.queueResponse.tokenNumber;
   String? get existingToken => existingVisit?['tokenNumber']?.toString();
@@ -91,7 +89,10 @@ class VoiceAppointmentService extends ChangeNotifier {
   bool _turnEnded = false;
 
   static String _hideKey(String raw) {
-    return raw.replaceAll(RegExp(r'(?i)([?&]key=)[^&\s]+'), r'$1***');
+    return raw.replaceAllMapped(
+      RegExp(r'([?&]key=)[^&\s]+', caseSensitive: false),
+      (m) => '${m[1]}***',
+    );
   }
 
   bool get isLive => _live?.isOpen == true;
@@ -112,28 +113,18 @@ class VoiceAppointmentService extends ChangeNotifier {
     _needsBigHospital = false;
     _forceEmergency = false;
     existingVisit = null;
-    missingVoiceKey = false;
     step = VoiceBookStep.connecting;
     status = 'جڑ رہا ہے…';
     notifyListeners();
 
+    // Key and model are set by Super Admin on the server; patients cannot change them.
     final remote = await _api.fetchPatientSessionKey();
-    final fromServer = remote != null && remote.apiKey.isNotEmpty;
-    late final String apiKey;
-    late final String model;
-    if (remote != null && remote.apiKey.isNotEmpty) {
-      apiKey = remote.apiKey;
-      model = remote.model.isNotEmpty ? remote.model : PatientAiSettings.defaultModel;
-    } else {
-      final settings = await PatientAiSettings.load();
-      apiKey = settings.apiKey.trim();
-      model = settings.model;
-    }
+    final apiKey = remote?.apiKey ?? '';
+    final model = remote?.model ?? '';
 
     if (apiKey.isEmpty) {
       step = VoiceBookStep.failed;
-      missingVoiceKey = true;
-      error = 'ترتیبات میں Gemini کلید لکھیں، یا منتظم سے آواز والی بکنگ آن کروانے کو کہیں۔';
+      error = 'آواز والی بکنگ ابھی دستیاب نہیں۔ منتظم سے رابطہ کریں۔';
       status = error!;
       notifyListeners();
       return;
@@ -152,8 +143,10 @@ class VoiceAppointmentService extends ChangeNotifier {
     final loaded = await _loadNearbyBookable();
     if (_disposed) return;
     if (!loaded) return;
+    _setStatus('پچھلا ٹوکن…');
     await _loadExistingVisit();
     if (_disposed) return;
+    _setStatus('جڑ رہا ہے…');
 
     _script = UrduScriptConverter(
       api: _api,
@@ -186,6 +179,7 @@ class VoiceAppointmentService extends ChangeNotifier {
     live.onError = (e) {
       if (_disposed) return;
       final safe = _hideKey(e);
+      debugPrint('[voice] $safe');
       error = safe;
       status = safe;
       notifyListeners();
@@ -197,10 +191,7 @@ class VoiceAppointmentService extends ChangeNotifier {
     }
     if (!ok) {
       step = VoiceBookStep.failed;
-      missingVoiceKey = !fromServer;
-      error = fromServer
-          ? 'آواز والا معاون شروع نہیں ہوا۔'
-          : 'آواز والا معاون شروع نہیں ہوا۔ ترتیبات میں کلید اور ماڈل چیک کریں۔';
+      error = 'آواز والا معاون شروع نہیں ہوا۔';
       status = error!;
       notifyListeners();
       return;
@@ -240,6 +231,12 @@ class VoiceAppointmentService extends ChangeNotifier {
     _micOpenAt = DateTime.now().add(const Duration(seconds: 2));
   }
 
+  void _setStatus(String s) {
+    if (_disposed) return;
+    status = s;
+    notifyListeners();
+  }
+
   String _hospitalToolList() => nearby
       .map((h) => '${h.hospitalID}: ${h.name}')
       .join('\n');
@@ -275,18 +272,26 @@ class VoiceAppointmentService extends ChangeNotifier {
   }
 
   Future<bool> _loadNearbyBookable() async {
-    status = 'ہسپتال…';
-    notifyListeners();
+    _setStatus('لوکیشن…');
     final position =
         await PatientLocationService.instance.requestCurrentPosition();
     final picked = <Hospital>[];
     if (position != null) {
-      final results = await NearestHospitalService(api: _api).findNearestHospitals(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        limit: 30,
-      );
-      picked.addAll(results.map((e) => e.hospital));
+      _setStatus('ہسپتال…');
+      try {
+        final results = await NearestHospitalService(api: _api).findNearestHospitals(
+          latitude: position.latitude,
+          longitude: position.longitude,
+          limit: 30,
+        );
+        picked.addAll(results.map((e) => e.hospital));
+      } catch (_) {
+        step = VoiceBookStep.failed;
+        error = 'ہسپتالوں کی فہرست نہیں ملی۔ دوبارہ کوشش کریں۔';
+        status = error!;
+        notifyListeners();
+        return false;
+      }
     }
     _pool = picked;
     _refreshNearby();
@@ -299,6 +304,7 @@ class VoiceAppointmentService extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    _setStatus('شعبے…');
     await HospitalCatalogCache.instance.prefetchDepartments(
       nearby.map((h) => h.hospitalID),
     );
